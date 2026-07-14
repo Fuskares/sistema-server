@@ -1,0 +1,14 @@
+Звуки скачаны с Mixkit (mixkit.co), лицензия Mixkit Sound Effects Free License:
+бесплатно для личных и коммерческих проектов, указание авторства НЕ требуется.
+Нельзя только перепродавать сами файлы как звуковую библиотеку.
+Текст лицензии: https://mixkit.co/license/#sfxFree
+
+Файлы (название на Mixkit -> роль в приложении):
+  click.mp3    — "Sci fi click"                      -> клик по кнопкам
+  open.mp3     — "Sci fi interface robot click"      -> открытие окна
+  done.mp3     — "Sci Fi confirmation"               -> завершение задачи/рутины
+  positive.mp3 — "Sci Fi positive notification"      -> закрытие цели (бонус)
+  deep.mp3     — "Cybernetic technology affirmation" -> закрытие дня, повышение ранга
+  hint.mp3     — "Interface hint notification"       -> запасной (пока не используется)
+
+Чтобы заменить звук — просто положи свой mp3 с тем же именем.

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Система</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bg" aria-hidden="true">
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
+  <div class="orb orb-c"></div>
+  <div class="grid-layer"></div>
+  <div class="vignette"></div>
+</div>
+
+<div id="splash" aria-hidden="true">
+  <div class="splash-word">
+    <span>С</span><span>И</span><span>С</span><span>Т</span><span>Е</span><span>М</span><span>А</span>
+  </div>
+  <div class="splash-bar"></div>
+  <div class="splash-lines">
+    <div class="splash-line">Инициализация…</div>
+    <div class="splash-line">Загрузка профиля…</div>
+    <div class="splash-line">Синхронизация характеристик…</div>
+  </div>
+</div>
+
+<div id="shell">
+  <header id="topbar" class="glass"></header>
+  <nav id="nav"></nav>
+  <main id="main">
+    <section id="stats-panel" class="glass panel">
+      <div class="panel-head">
+        <h2>Характеристики</h2>
+        <button class="ghost-btn" id="btn-manager">управлять</button>
+      </div>
+      <div id="stats-list"></div>
+    </section>
+    <section id="today-panel" class="glass panel">
+      <div class="panel-head">
+        <h2>Сегодня</h2>
+        <button class="accent-btn" id="btn-add">+ добавить</button>
+      </div>
+      <div id="daily-chip"></div>
+      <div class="hint">клик — выполнить · правый клик — уточнить результат</div>
+      <div id="today-list"></div>
+    </section>
+  </main>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+<audio id="music-player" loop></audio>
+
+<script src="app.js"></script>
+</body>
+</html>
