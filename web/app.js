@@ -118,6 +118,9 @@ const I = {
   target: svg('<circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5"/>'),
   timer: svg('<circle cx="12" cy="13" r="8"/><path d="M12 9.5v3.5l2.5 2.5"/><path d="M9 2h6"/>'),
   project: svg('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>'),
+  home: svg('<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9a1 1 0 0 0 1 1H9v-5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v5h2.5a1 1 0 0 0 1-1v-9"/>'),
+  chevDown: svg('<path d="M6 9l6 6 6-6"/>'),
+  dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
 };
 
 /* ---------- ранги ---------- */
@@ -240,6 +243,7 @@ function toast(text, cls = "", dur = 1500) {
 /* ---------- модальные окна ---------- */
 
 function openModal(title, { width = 480, onClose = null } = {}) {
+  document.dispatchEvent(new CustomEvent("mnav:willOpenModal"));
   const overlay = document.createElement("div");
   overlay.className = "overlay";
   overlay.innerHTML = `<div class="modal" style="max-width:${width}px">
@@ -260,6 +264,8 @@ function openModal(title, { width = 480, onClose = null } = {}) {
       if (m.onClose) m.onClose();
       overlay.classList.remove("show");
       setTimeout(() => overlay.remove(), 200);
+      // все окна закрыты — мы снова на дашборде
+      if (!openModals.length && typeof setMnavActive === "function") setMnavActive("home");
     },
     setFoot(html) {
       m.foot.style.display = "flex";
@@ -608,10 +614,6 @@ function renderTopbar() {
         </div>
       </div>
     </div>
-    <div id="balance-box" title="финансы">
-      <div class="money">${fmtMoney(STATE.balance)}</div>
-      <div class="cap">баланс</div>
-    </div>
     <div id="pomo-box" hidden title="Pomodoro — открыть">
       <div class="pomo-time num"></div>
       <div class="cap">pomodoro · <span class="pomo-phase"></span></div>
@@ -622,33 +624,98 @@ function renderTopbar() {
     </div>`;
   setBar($("#level-bar"), "__level", lv.into / lv.step * 100);
   $("#profile-box").onclick = () => showProfile();
-  $("#balance-box").onclick = () => showFinance();
   $("#pomo-box").onclick = () => showPomodoro();
   updateClock();
   updatePomoChip();
 }
 
+const NAV_ITEMS = [
+  ["daily", I.bolt, "Ежедневный квест", () => showDaily(), true],
+  ["calendar", I.calendar, "Календарь", () => showCalendar()],
+  ["quests", I.list, "Все квесты", () => showAllQuests()],
+  ["projects", I.project, "Проекты", () => showProjects()],
+  ["pomodoro", I.timer, "Pomodoro", () => showPomodoro()],
+  ["diary", I.journal, "Дневник", () => showDiary()],
+  ["notes", I.note, "Заметки", () => showNotes()],
+  ["library", I.books, "Библиотека", () => showLibrary()],
+  ["finance", I.coins, "Финансы", () => showFinance()],
+  ["settings", I.gear, "Настройки", () => showSettings()],
+];
+
 function buildNav() {
-  const items = [
-    ["daily", I.bolt, "Ежедневный квест", () => showDaily(), true],
-    ["calendar", I.calendar, "Календарь", () => showCalendar()],
-    ["quests", I.list, "Все квесты", () => showAllQuests()],
-    ["projects", I.project, "Проекты", () => showProjects()],
-    ["pomodoro", I.timer, "Pomodoro", () => showPomodoro()],
-    ["diary", I.journal, "Дневник", () => showDiary()],
-    ["notes", I.note, "Заметки", () => showNotes()],
-    ["library", I.books, "Библиотека", () => showLibrary()],
-    ["finance", I.coins, "Финансы", () => showFinance()],
-    ["settings", I.gear, "Настройки", () => showSettings()],
-  ];
-  $("#nav").innerHTML = items.map(([key, icon, label, , primary]) =>
+  $("#nav").innerHTML = NAV_ITEMS.map(([key, icon, label, , primary]) =>
     `<button class="nav-btn ${primary ? "primary" : ""}" data-nav="${key}">${icon}<span>${label}</span></button>`
   ).join("");
-  items.forEach(([key, , , fn]) => {
+  NAV_ITEMS.forEach(([key, , , fn]) => {
     $(`[data-nav=${key}]`).onclick = fn;
   });
   $("#btn-manager").onclick = () => showManager();
   $("#btn-add").onclick = () => showAddChooser();
+  buildMobileNav();
+}
+
+/* ---------- нижняя навигация на телефоне (по макету) ----------
+   Одна цельная панель. Свёрнута: 4 частые иконки + круглая кнопка
+   «три точки» по центру, высота ~60px. Тап по центру — вся панель
+   плавно растёт вверх, открывая сетку 3×3 со всеми разделами;
+   иконка центра меняется на крестик. Активный раздел подсвечен. */
+
+let mnavActive = "home";
+
+function setMnavActive(key) {
+  mnavActive = key;
+  document.querySelectorAll("#mnav-quick [data-mnav]").forEach(b =>
+    b.classList.toggle("active", b.dataset.mnav === key));
+}
+
+function collapseMnav() {
+  document.body.classList.remove("mnav-open");
+  const c = document.querySelector(".mnav-center");
+  if (c) c.innerHTML = I.dots;
+}
+
+function mnavGo(key, fn) {
+  collapseMnav();
+  [...openModals].forEach(m => m.close());
+  setMnavActive(key);
+  if (fn) fn();
+}
+
+/* самые частые (особенно срочные) разделы — в свёрнутом ряду;
+   в раскрытой сетке их нет, чтобы не дублировать */
+const MNAV_QUICK = ["calendar", "quests", "notes", "finance"];
+
+function buildMobileNav() {
+  const byKey = Object.fromEntries(NAV_ITEMS.map(it => [it[0], it]));
+  const quick = MNAV_QUICK.map(k => byKey[k]);
+  // «Ежедневный квест» слит с дашбордом, частые — уже в нижнем ряду
+  const gridItems = NAV_ITEMS.filter(([k]) => k !== "daily" && !MNAV_QUICK.includes(k));
+
+  const quickBtn = ([key, icon, label]) =>
+    `<button class="mnav-btn" data-mnav="${key}" title="${esc(label)}">${icon}</button>`;
+
+  $("#mnav").innerHTML = `
+    <div id="mnav-grid">
+      ${gridItems.map(([key, icon, label]) =>
+        `<button class="mnav-grid-btn" data-mnav-grid="${key}">${icon}<span>${esc(label)}</span></button>`).join("")}
+    </div>
+    <div id="mnav-quick">
+      ${quickBtn(quick[0])}${quickBtn(quick[1])}
+      <button class="mnav-btn mnav-center" data-mnav-toggle title="Все разделы">${I.dots}</button>
+      ${quickBtn(quick[2])}${quickBtn(quick[3])}
+    </div>`;
+
+  const panel = $("#mnav");
+  quick.forEach(([key, , , fn]) => {
+    panel.querySelector(`[data-mnav="${key}"]`).onclick = () => mnavGo(key, fn);
+  });
+  gridItems.forEach(([key, , , fn]) => {
+    panel.querySelector(`[data-mnav-grid="${key}"]`).onclick = () => mnavGo(key, fn);
+  });
+  panel.querySelector("[data-mnav-toggle]").onclick = () => {
+    const open = document.body.classList.toggle("mnav-open");
+    panel.querySelector(".mnav-center").innerHTML = open ? I.x : I.dots;
+  };
 }
 
 function statNote(x) {
@@ -716,15 +783,18 @@ function renderStats() {
 
 function renderDailyChip() {
   const d = STATE.daily;
-  const el = $("#daily-chip");
-  if (!d.total) { el.innerHTML = ""; return; }
-  const allDone = d.done === d.total;
-  el.innerHTML = `<div class="daily-chip-inner ${allDone ? "done-all" : ""}">
-    ${I.bolt}
-    <span class="daily-chip-label">Дневной минимум: <b class="num">${d.done}/${d.total}</b>${d.bonus_granted ? " · Дисциплина +" + d.bonus_xp + " начислена" : ""}</span>
-    <span class="daily-chip-timer" data-role="midnight"></span>
-  </div>`;
-  el.querySelector(".daily-chip-inner").onclick = () => showDaily();
+  // чип живёт в двух местах: в панели «Сегодня» (ПК) и в шапке (телефон)
+  for (const el of [$("#daily-chip"), $("#daily-chip-m")]) {
+    if (!el) continue;
+    if (!d.total) { el.innerHTML = ""; continue; }
+    const allDone = d.done === d.total;
+    el.innerHTML = `<div class="daily-chip-inner ${allDone ? "done-all" : ""}">
+      ${I.bolt}
+      <span class="daily-chip-label">Дневной минимум: <b class="num">${d.done}/${d.total}</b>${d.bonus_granted ? " · Дисциплина +" + d.bonus_xp + " начислена" : ""}</span>
+      <span class="daily-chip-timer" data-role="midnight"></span>
+    </div>`;
+    el.querySelector(".daily-chip-inner").onclick = () => showDaily();
+  }
   updateMidnight();
 }
 
@@ -806,6 +876,35 @@ function splitByWindow(t) {
   return { timed, flexible };
 }
 
+/* ---------- сворачиваемые группы списка «Сегодня» ---------- */
+
+let collapsedGroups = {};
+try { collapsedGroups = JSON.parse(localStorage.getItem("collapsedGroups") || "{}"); } catch (e) {}
+
+function groupHTML(key, label, innerHtml) {
+  const collapsed = !!collapsedGroups[key];
+  return `<div class="today-group ${collapsed ? "collapsed" : ""}" data-group="${key}">
+    <button class="group-head">
+      <span class="group-label">${esc(label)}</span>
+      <span class="group-chevron">${I.chevDown}</span>
+    </button>
+    <div class="group-body">${innerHtml}</div>
+  </div>`;
+}
+
+function wireGroups(root) {
+  root.querySelectorAll(".today-group .group-head").forEach(btn => {
+    btn.onclick = () => {
+      const group = btn.closest(".today-group");
+      const key = group.dataset.group;
+      const nowCollapsed = !group.classList.contains("collapsed");
+      group.classList.toggle("collapsed", nowCollapsed);
+      collapsedGroups[key] = nowCollapsed;
+      localStorage.setItem("collapsedGroups", JSON.stringify(collapsedGroups));
+    };
+  });
+}
+
 function renderToday() {
   const t = STATE.today;
   const { timed, flexible } = splitByWindow(t);
@@ -814,23 +913,22 @@ function renderToday() {
     html += `<div class="empty-note">на сегодня ничего не запланировано</div>`;
   }
   if (timed.length) {
-    html += `<div class="section-label">по времени</div>`;
-    html += timed.map(x => rowHTML(x, x._kind)).join("");
+    html += groupHTML("timed", "по времени", timed.map(x => rowHTML(x, x._kind)).join(""));
   }
   if (flexible.length) {
-    html += `<div class="section-label">в течение дня · без фиксированного времени</div>`;
-    html += flexible.map(x => rowHTML(x, x._kind)).join("");
+    html += groupHTML("flexible", "в течение дня · без фиксированного времени",
+      flexible.map(x => rowHTML(x, x._kind)).join(""));
   }
   if (t.future_count) {
     html += `<div class="future-note">запланировано: ${t.future_count} (см. календарь)</div>`;
   }
   if (t.goals.length) {
-    html += `<div class="section-label">цели</div>`;
-    html += t.goals.map(g => rowHTML(g, "goal")).join("");
+    html += groupHTML("goals", "цели", t.goals.map(g => rowHTML(g, "goal")).join(""));
   }
   const el = $("#today-list");
   el.innerHTML = html;
   wireRows(el);
+  wireGroups(el);
 }
 
 /* ---------- выполнение / отмена ---------- */
@@ -2871,8 +2969,12 @@ function bindGlobal() {
   document.addEventListener("keydown", e => {
     if (e.key === "Escape" && openModals.length) {
       openModals[openModals.length - 1].close();
+    } else if (e.key === "Escape" && document.body.classList.contains("mnav-open")) {
+      collapseMnav();
     }
   });
+  // открыли любое окно поверх — сворачиваем нижнюю панель, чтобы не путалась под ним
+  document.addEventListener("mnav:willOpenModal", () => collapseMnav());
   document.addEventListener("contextmenu", e => {
     if (e.target.closest("input, textarea")) return;
     e.preventDefault();
